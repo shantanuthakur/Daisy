@@ -1,0 +1,33 @@
+# Logs
+*.log
+logs/
+backend/app.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+backend/venv/
+.venv/
+venv/
+
+# Node / Dependencies
+node_modules/
+dist/
+.vite/
+
+# Environment Files (All Root & Subfolder .env Files)
+.env
+*.env
+.env.*
+*.env.*
+backend/.env
+frontend/.env
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Projects Storage
+projects/

@@ -3,6 +3,7 @@
  */
 import bus from '../utils/eventBus.js';
 import { renderMarkdown } from '../utils/markdown.js';
+import { wsService } from '../services/websocket.js';
 
 export class ChatPanel {
   constructor(sidebar) {
@@ -106,11 +107,13 @@ export class ChatPanel {
     this.input.style.height = 'auto';
     this.sendBtn.disabled = true;
 
-    // Send to AI
+    // Send to AI via WebSocket
     bus.emit('chat:send', { message: text, chatId: chat.id });
 
-    // Simulate AI response (will be replaced by real WebSocket when backend is live)
-    this._simulateAIResponse(text, chat.id);
+    // Only simulate AI response if WebSocket backend is disconnected
+    if (!wsService.connected) {
+      this._simulateAIResponse(text, chat.id);
+    }
   }
 
   _simulateAIResponse(userMessage, chatId) {
@@ -119,7 +122,7 @@ export class ChatPanel {
     const responses = [
       `I understand you want to work on: **${userMessage}**\n\nLet me help you with that. Here's what I can do:\n\n1. **Write code** — I can generate, edit, and refactor code\n2. **Debug** — Analyze errors and fix issues\n3. **Research** — Search the web for information\n4. **File management** — Create, read, and modify project files\n\nWhat would you like me to start with?`,
 
-      `Great question! Here's a quick example:\n\n\`\`\`python\ndef greet(name: str) -> str:\n    \"\"\"Generate a personalized greeting.\"\"\"\n    return f"Hello, {name}! Welcome to NexusAI."\n\nif __name__ == "__main__":\n    print(greet("Developer"))\n\`\`\`\n\nThis creates a simple greeting function. Would you like me to expand on this or create something more complex?`,
+      `Great question! Here's a quick example:\n\n\`\`\`python\ndef greet(name: str) -> str:\n    \"\"\"Generate a personalized greeting.\"\"\"\n    return f"Hello, {name}! Welcome to Daisy AI."\n\nif __name__ == "__main__":\n    print(greet("Developer"))\n\`\`\`\n\nThis creates a simple greeting function. Would you like me to expand on this or create something more complex?`,
 
       `Let me analyze that for you.\n\n### Key Points\n- The approach you're describing is solid\n- Consider using **async/await** for better performance\n- Error handling should be added at the API boundary\n\n> **Tip:** Always validate inputs before processing them.\n\nHere's a refined implementation:\n\n\`\`\`javascript\nasync function processData(input) {\n  if (!input) throw new Error('Input required');\n  \n  const result = await transform(input);\n  return { success: true, data: result };\n}\n\`\`\`\n\nShall I create this as a file in your project?`,
     ];
@@ -141,10 +144,6 @@ export class ChatPanel {
         this._onStreamToken({ content: chunk });
       } else {
         clearInterval(interval);
-        const chat = this.sidebar.getActiveChat();
-        if (chat) {
-          this.sidebar.addMessageToChat(chatId, { role: 'ai', content: response });
-        }
         this._onStreamEnd({ content: response });
       }
     }, 15);
@@ -158,7 +157,7 @@ export class ChatPanel {
         ${role === 'user' ? 'Y' : '✦'}
       </div>
       <div class="message-body">
-        <div class="message-sender">${role === 'user' ? 'You' : 'NexusAI'}</div>
+        <div class="message-sender">${role === 'user' ? 'You' : 'Daisy AI'}</div>
         <div class="message-content">${role === 'user' ? this._escapeHtml(content) : renderMarkdown(content)}</div>
       </div>
     `;
@@ -182,7 +181,7 @@ export class ChatPanel {
     msgEl.innerHTML = `
       <div class="message-avatar ai">✦</div>
       <div class="message-body">
-        <div class="message-sender">NexusAI</div>
+        <div class="message-sender">Daisy AI</div>
         <div class="message-content typing-cursor"></div>
       </div>
     `;
@@ -205,6 +204,11 @@ export class ChatPanel {
     if (this.currentStreamEl) {
       this.currentStreamEl.innerHTML = renderMarkdown(this.streamBuffer);
       this.currentStreamEl.classList.remove('typing-cursor');
+    }
+
+    const chat = this.sidebar.getActiveChat();
+    if (chat && this.streamBuffer) {
+      this.sidebar.addMessageToChat(chat.id, { role: 'ai', content: this.streamBuffer });
     }
 
     this.currentStreamEl = null;

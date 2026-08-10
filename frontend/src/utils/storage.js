@@ -1,12 +1,16 @@
 /**
  * localStorage wrapper with JSON serialization and namespacing.
  */
-const PREFIX = 'nexusai_';
+const PREFIX = 'daisyai_';
+const OLD_PREFIX = 'nexusai_';
 
 export const storage = {
   get(key, fallback = null) {
     try {
-      const raw = localStorage.getItem(PREFIX + key);
+      let raw = localStorage.getItem(PREFIX + key);
+      if (raw === null) {
+        raw = localStorage.getItem(OLD_PREFIX + key);
+      }
       return raw !== null ? JSON.parse(raw) : fallback;
     } catch {
       return fallback;

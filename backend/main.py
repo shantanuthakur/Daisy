@@ -57,7 +57,7 @@ def calculator(expression: str) -> str:
 # ============================================================
 
 SYSTEM_PROMPT = """
-You are my personal AI assistant.
+You are Daisy AI, an intelligent coding and research assistant.
 
 You are helpful, careful, and practical.
 
@@ -94,7 +94,7 @@ agent = create_react_agent(
 if __name__ == "__main__":
     print()
     print("=" * 60)
-    print("        MY NEMOTRON AI AGENT (CLI Mode)")
+    print("        DAISY AI AGENT (CLI Mode)")
     print("=" * 60)
     print()
     print("Type 'exit' to quit.")

@@ -2,6 +2,7 @@
  * Terminal — Command execution panel.
  */
 import bus from '../utils/eventBus.js';
+import { wsService } from '../services/websocket.js';
 
 export class Terminal {
   constructor() {
@@ -60,10 +61,13 @@ export class Terminal {
     bus.on('terminal:run', (data) => {
       this.show();
       this.appendOutput(`$ ${data.command}`, 'cmd');
-      // In demo mode, simulate output
-      setTimeout(() => {
-        this.appendOutput(data.output || 'Command executed.', 'output');
-      }, 300);
+      if (data.output) {
+        this.appendOutput(data.output, 'output');
+      } else if (!wsService.connected) {
+        setTimeout(() => {
+          this.appendOutput('Command executed.', 'output');
+        }, 300);
+      }
     });
   }
 
@@ -102,8 +106,10 @@ export class Terminal {
     // Emit for backend handling
     bus.emit('terminal:execute', { command: cmd });
 
-    // Demo simulation
-    this._simulateCommand(cmd);
+    // Only simulate if backend is disconnected
+    if (!wsService.connected) {
+      this._simulateCommand(cmd);
+    }
   }
 
   _simulateCommand(cmd) {

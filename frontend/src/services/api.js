@@ -18,6 +18,10 @@ async function request(path, options = {}) {
   return res.json();
 }
 
+function safeEncodePath(filePath) {
+  return filePath.split('/').map(encodeURIComponent).join('/');
+}
+
 // — Projects —
 export const projects = {
   list: () => request('/projects'),
@@ -28,16 +32,16 @@ export const projects = {
 // — Files —
 export const files = {
   list: (projectId) => request(`/projects/${projectId}/files`),
-  read: (projectId, filePath) => request(`/projects/${projectId}/files/${encodeURIComponent(filePath)}`),
+  read: (projectId, filePath) => request(`/projects/${projectId}/files/${safeEncodePath(filePath)}`),
   write: (projectId, filePath, content) =>
-    request(`/projects/${projectId}/files/${encodeURIComponent(filePath)}`, {
+    request(`/projects/${projectId}/files/${safeEncodePath(filePath)}`, {
       method: 'PUT',
       body: JSON.stringify({ content }),
     }),
   delete: (projectId, filePath) =>
-    request(`/projects/${projectId}/files/${encodeURIComponent(filePath)}`, { method: 'DELETE' }),
+    request(`/projects/${projectId}/files/${safeEncodePath(filePath)}`, { method: 'DELETE' }),
   rename: (projectId, oldPath, newPath) =>
-    request(`/projects/${projectId}/files/${encodeURIComponent(oldPath)}/rename`, {
+    request(`/projects/${projectId}/files/${safeEncodePath(oldPath)}/rename`, {
       method: 'POST',
       body: JSON.stringify({ newPath }),
     }),

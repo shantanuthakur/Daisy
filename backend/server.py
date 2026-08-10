@@ -1,18 +1,25 @@
 """
-NexusAI Backend — FastAPI Server
+Daisy AI Backend — FastAPI Server
 
 Provides WebSocket streaming for AI chat, REST APIs for file operations,
 project management, terminal commands, and web search.
 """
 
 import os
+import sys
 import json
 import uuid
 import shutil
 import asyncio
+import logging
 import subprocess
 from pathlib import Path
 from typing import Optional
+from logging.handlers import RotatingFileHandler
+
+# Ensure both backend package and backend dir are in sys.path
+sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,13 +27,40 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
+# Load env variables from backend/.env and root .env
+load_dotenv(dotenv_path=Path(__file__).parent / ".env")
 load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env")
+
+# Environment configurations
+HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", "8000"))
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./daisy.db")
+SECRET_KEY = os.getenv("SECRET_KEY", "daisy_ai_secret_key_default")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
+
+# ============================================================
+# Logging Setup — File & Console Logger
+# ============================================================
+
+LOG_FILE = Path(__file__).parent / "app.log"
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s - %(message)s",
+    handlers=[
+        RotatingFileHandler(LOG_FILE, maxBytes=5_000_000, backupCount=3, encoding="utf-8"),
+        logging.StreamHandler(sys.stdout),
+    ],
+)
+
+logger = logging.getLogger("daisy_server")
+logger.info(f"🚀 Daisy AI Server starting up... Logs writing to: {LOG_FILE.resolve()}")
 
 # ============================================================
 # App Setup
 # ============================================================
 
-app = FastAPI(title="NexusAI", version="1.0.0")
+app = FastAPI(title="Daisy AI", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -74,7 +108,9 @@ async def list_projects():
     if PROJECTS_DIR.exists():
         for d in sorted(PROJECTS_DIR.iterdir()):
             if d.is_dir():
-                meta_file = d / ".nexus_meta.json"
+                meta_file = d / ".daisy_meta.json"
+                if not meta_file.exists():
+                    meta_file = d / ".nexus_meta.json"
                 meta = {}
                 if meta_file.exists():
                     meta = json.loads(meta_file.read_text())
@@ -98,7 +134,7 @@ async def create_project(data: ProjectCreate):
         "name": data.name,
         "createdAt": str(asyncio.get_event_loop().time()),
     }
-    (project_dir / ".nexus_meta.json").write_text(json.dumps(meta, indent=2))
+    (project_dir / ".daisy_meta.json").write_text(json.dumps(meta, indent=2))
     return meta
 
 
@@ -285,7 +321,10 @@ async def websocket_chat(ws: WebSocket):
 
                 try:
                     # Import and use the agent
-                    from backend.agent import get_agent_response
+                    try:
+                        from backend.agent import get_agent_response
+                    except ImportError:
+                        from agent import get_agent_response
 
                     async for chunk in get_agent_response(message):
                         if chunk.get("type") == "token":
@@ -296,8 +335,8 @@ async def websocket_chat(ws: WebSocket):
                             await ws.send_json(chunk)
 
                 except ImportError:
-                    # Fallback: simple echo response if agent module not available
-                    response = f"I received your message: \"{message}\"\n\nThe AI agent backend is ready to connect. Configure your model in `backend/agent.py`."
+                    # Fallback: response if agent module not available
+                    response = f"I received your message: \"{message}\"\n\nDaisy AI agent backend is ready. Configure your model in `backend/agent.py`."
                     for i in range(0, len(response), 3):
                         await ws.send_json({"type": "token", "content": response[i:i+3]})
                         await asyncio.sleep(0.02)
@@ -315,12 +354,33 @@ async def websocket_chat(ws: WebSocket):
 
 
 # ============================================================
-# Health Check
+# Health Check & Logs Endpoints
 # ============================================================
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "version": "1.0.0"}
+    return {
+        "status": "ok",
+        "version": "1.0.0",
+        "environment": ENVIRONMENT,
+        "database": DATABASE_URL,
+        "backend_port": PORT,
+        "has_nvidia_key": bool(os.getenv("NVIDIA_API_KEY")),
+        "log_file": str(LOG_FILE.resolve()),
+    }
+
+
+@app.get("/api/logs")
+async def get_logs(lines: int = 100):
+    """Retrieve the latest backend log lines."""
+    if not LOG_FILE.exists():
+        return {"log": "No log file found yet."}
+    try:
+        content = LOG_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
+        latest = content[-lines:] if len(content) > lines else content
+        return {"file": str(LOG_FILE.resolve()), "lines": len(latest), "logs": latest}
+    except Exception as e:
+        return {"error": f"Could not read log file: {str(e)}"}
 
 
 # ============================================================
@@ -329,4 +389,4 @@ async def health():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("server:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("server:app", host=HOST, port=PORT, reload=True)

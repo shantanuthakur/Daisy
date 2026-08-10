@@ -1,5 +1,5 @@
 /**
- * NexusAI — Main Application Entry Point
+ * Daisy AI — Main Application Entry Point
  *
  * Initializes all components and services.
  */
@@ -13,6 +13,8 @@ import { Terminal } from './components/Terminal.js';
 import { FileUpload } from './components/FileUpload.js';
 import { ThemeToggle } from './components/ThemeToggle.js';
 import { wsService } from './services/websocket.js';
+import { terminal as terminalApi } from './services/api.js';
+import fileManager from './services/fileManager.js';
 import bus from './utils/eventBus.js';
 
 class App {
@@ -42,12 +44,26 @@ class App {
       wsService.sendChat(data.message, data.chatId);
     });
 
+    // Wire up terminal execution to backend API
+    bus.on('terminal:execute', async ({ command }) => {
+      if (wsService.connected) {
+        try {
+          const res = await terminalApi.run(command, fileManager.activeProjectId);
+          let out = res.stdout || '';
+          if (res.stderr) out += (out ? '\n' : '') + `STDERR:\n${res.stderr}`;
+          bus.emit('terminal:output', { text: out || '(no output)', type: res.returncode === 0 ? 'output' : 'error' });
+        } catch (err) {
+          bus.emit('terminal:output', { text: `Error: ${err.message}`, type: 'error' });
+        }
+      }
+    });
+
     // Web search toggle
     document.getElementById('web-search-toggle').addEventListener('click', () => {
       bus.emit('web:search_toggle');
     });
 
-    console.log('🚀 NexusAI initialized');
+    console.log('🚀 Daisy AI initialized');
   }
 
   _connectWebSocket() {
