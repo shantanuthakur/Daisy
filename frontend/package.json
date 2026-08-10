@@ -1,0 +1,27 @@
+{
+  "name": "ai-agent-ui",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.9",
+    "@codemirror/lang-javascript": "^6.2.2",
+    "@codemirror/lang-json": "^6.0.1",
+    "@codemirror/lang-markdown": "^6.3.1",
+    "@codemirror/lang-python": "^6.1.6",
+    "@codemirror/theme-one-dark": "^6.1.2",
+    "codemirror": "^6.0.1",
+    "diff2html": "^3.4.48",
+    "highlight.js": "^11.10.0",
+    "marked": "^15.0.4",
+    "marked-highlight": "^2.2.1"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

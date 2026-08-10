@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI Agent — Your intelligent coding, research, and web browsing assistant" />
+  <title>NexusAI — Intelligent Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar -->
+    <header id="top-bar">
+      <div class="top-bar-left">
+        <button id="sidebar-toggle" class="icon-btn" aria-label="Toggle sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="logo">
+          <div class="logo-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" fill="url(#logo-grad)" opacity="0.9"/>
+              <path d="M2 17l10 5 10-5" stroke="url(#logo-grad)" stroke-width="2" fill="none"/>
+              <path d="M2 12l10 5 10-5" stroke="url(#logo-grad)" stroke-width="2" fill="none"/>
+              <defs><linearGradient id="logo-grad" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#6c5ce7"/><stop offset="1" stop-color="#00cec9"/></linearGradient></defs>
+            </svg>
+          </div>
+          <span class="logo-text">Nexus<span class="logo-accent">AI</span></span>
+        </div>
+      </div>
+      <div class="top-bar-center">
+        <div class="model-selector">
+          <button id="model-select-btn" class="model-btn">
+            <span class="model-dot"></span>
+            <span id="current-model-name">Nemotron Ultra</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <button id="web-search-toggle" class="icon-btn" aria-label="Web search" title="Web Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <button id="terminal-toggle" class="icon-btn" aria-label="Toggle terminal" title="Terminal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        </button>
+        <button id="editor-toggle" class="icon-btn active" aria-label="Toggle editor" title="Code Editor">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </button>
+        <div class="divider-v"></div>
+        <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Toggle Dark/Light Mode">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div id="main-layout">
+      <!-- Sidebar -->
+      <aside id="sidebar">
+        <div class="sidebar-content">
+          <!-- New Chat Button -->
+          <button id="new-chat-btn" class="new-chat-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Chat</span>
+          </button>
+
+          <!-- Chat History -->
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span>Chats</span>
+              <span class="section-count" id="chat-count">0</span>
+            </div>
+            <div id="chat-list" class="sidebar-list"></div>
+          </div>
+
+          <!-- Projects -->
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span>Projects</span>
+              <button id="new-project-btn" class="section-action-btn" title="New Project">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+            <div id="project-list" class="sidebar-list"></div>
+          </div>
+
+          <!-- File Tree -->
+          <div class="sidebar-section" id="file-tree-section" style="display:none;">
+            <div class="section-header">
+              <span>Files</span>
+              <button id="upload-file-btn" class="section-action-btn" title="Upload File">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </button>
+            </div>
+            <div id="file-tree" class="file-tree"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Sidebar Resize Handle -->
+      <div id="sidebar-resize" class="resize-handle-v"></div>
+
+      <!-- Chat Panel -->
+      <main id="chat-panel">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="welcome-screen">
+          <div class="welcome-glow"></div>
+          <div class="welcome-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" fill="url(#wg)" opacity="0.9"/>
+              <path d="M2 17l10 5 10-5" stroke="url(#wg)" stroke-width="1.5" fill="none"/>
+              <path d="M2 12l10 5 10-5" stroke="url(#wg)" stroke-width="1.5" fill="none"/>
+              <defs><linearGradient id="wg" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#6c5ce7"/><stop offset="1" stop-color="#00cec9"/></linearGradient></defs>
+            </svg>
+          </div>
+          <h1 class="welcome-title">What can I help you build?</h1>
+          <p class="welcome-subtitle">I can write code, research topics, browse the web, manage files, and run commands.</p>
+          <div class="welcome-chips">
+            <button class="chip" data-prompt="Build a REST API with authentication">Build a REST API</button>
+            <button class="chip" data-prompt="Explain how React hooks work with examples">Explain React hooks</button>
+            <button class="chip" data-prompt="Debug this code and find the issue">Debug my code</button>
+            <button class="chip" data-prompt="Research the latest AI developments in 2026">Research AI trends</button>
+          </div>
+        </div>
+
+        <!-- Messages Container -->
+        <div id="messages-container" class="messages-container" style="display:none;">
+          <div id="messages" class="messages"></div>
+        </div>
+
+        <!-- Agent Activity -->
+        <div id="agent-activity" class="agent-activity" style="display:none;">
+          <div class="activity-indicator">
+            <div class="activity-dots"><span></span><span></span><span></span></div>
+            <span id="activity-text">Thinking...</span>
+          </div>
+          <div id="activity-steps" class="activity-steps"></div>
+        </div>
+
+        <!-- Chat Input -->
+        <div id="chat-input-area" class="chat-input-area">
+          <div class="input-wrapper">
+            <button id="attach-btn" class="input-action-btn" title="Attach file">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <textarea id="chat-input" placeholder="Ask me anything..." rows="1"></textarea>
+            <button id="send-btn" class="send-btn" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+          <div class="input-footer">
+            <span class="input-hint">Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- Editor Resize Handle -->
+      <div id="editor-resize" class="resize-handle-v" style="display:none;"></div>
+
+      <!-- Code Editor Panel -->
+      <aside id="editor-panel" class="editor-panel">
+        <!-- Editor File Tabs -->
+        <div class="editor-tabs-bar">
+          <div id="editor-tabs" class="editor-tabs"></div>
+          <div class="editor-tabs-actions">
+            <button id="editor-file-tree-toggle" class="icon-btn-sm" title="Toggle file tree">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Editor File Tree (inline) -->
+        <div id="editor-file-tree" class="editor-file-tree" style="display:none;">
+          <div id="editor-file-tree-content"></div>
+        </div>
+
+        <!-- Editor Area -->
+        <div id="editor-area" class="editor-area">
+          <div id="editor-placeholder" class="editor-placeholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.3"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <p>Open a file to start editing</p>
+          </div>
+          <div id="codemirror-host"></div>
+        </div>
+
+        <!-- Diff Viewer -->
+        <div id="diff-viewer" class="diff-viewer" style="display:none;">
+          <div class="diff-header">
+            <h3 id="diff-title">Proposed Changes</h3>
+            <div class="diff-actions">
+              <button id="diff-reject" class="diff-btn reject">Reject</button>
+              <button id="diff-accept" class="diff-btn accept">Accept</button>
+            </div>
+          </div>
+          <div id="diff-content" class="diff-content"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Terminal Panel -->
+    <div id="terminal-panel" class="terminal-panel" style="display:none;">
+      <div id="terminal-resize" class="resize-handle-h"></div>
+      <div class="terminal-header">
+        <span class="terminal-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Terminal
+        </span>
+        <div class="terminal-actions">
+          <button id="terminal-clear" class="icon-btn-sm" title="Clear"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+      <div id="terminal-output" class="terminal-output"></div>
+      <div class="terminal-input-line">
+        <span class="terminal-prompt">$</span>
+        <input id="terminal-input" class="terminal-input" type="text" placeholder="Type a command..." spellcheck="false" />
+      </div>
+    </div>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="drop-overlay" class="drop-overlay" style="display:none;">
+      <div class="drop-zone">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>Drop files here</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
