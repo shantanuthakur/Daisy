@@ -1,4 +1,4 @@
-# NexusAI — Intelligent AI Coding Agent App
+# Daisy — Intelligent AI Coding Agent App
 
 NexusAI is a modern, premium AI agent web application designed for coding, research, file management, and terminal operations. It combines the sleek chat interface of **ChatGPT**, the full-featured code editor experience of **VS Code**, and an **autonomous AI research agent** powered by **NVIDIA Nemotron** and **LangGraph**.
 
