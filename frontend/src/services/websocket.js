@@ -87,6 +87,9 @@ class WebSocketService {
       case 'file_change':
         bus.emit('file:changed', data);
         break;
+      case 'goal_update':
+        bus.emit('goal:update', data);
+        break;
       default:
         bus.emit('ws:message', data);
     }

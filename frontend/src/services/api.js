@@ -72,4 +72,16 @@ export const search = {
   readPage: (url) => request('/search/read', { method: 'POST', body: JSON.stringify({ url }) }),
 };
 
-export default { projects, files, terminal, search };
+// — Goals (Autonomous AI) —
+export const goals = {
+  list: () => request('/goals'),
+  active: () => request('/goals/active'),
+  get: (id) => request(`/goals/${id}`),
+  create: (description, source = 'web') =>
+    request('/goals', { method: 'POST', body: JSON.stringify({ description, source }) }),
+  pause: (id) => request(`/goals/${id}/pause`, { method: 'PUT' }),
+  resume: (id) => request(`/goals/${id}/resume`, { method: 'PUT' }),
+  cancel: (id) => request(`/goals/${id}`, { method: 'DELETE' }),
+};
+
+export default { projects, files, terminal, search, goals };

@@ -7,3 +7,5 @@ openai>=1.0.0
 langchain-nvidia-ai-endpoints
 langchain-core
 langgraph
+python-telegram-bot[ext]>=21.0
+aiofiles

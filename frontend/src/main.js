@@ -12,6 +12,7 @@ import { CodeEditor } from './components/CodeEditor.js';
 import { Terminal } from './components/Terminal.js';
 import { FileUpload } from './components/FileUpload.js';
 import { ThemeToggle } from './components/ThemeToggle.js';
+import { GoalsDashboard } from './components/GoalsDashboard.js';
 import { wsService } from './services/websocket.js';
 import { terminal as terminalApi } from './services/api.js';
 import fileManager from './services/fileManager.js';
@@ -25,6 +26,7 @@ class App {
     this.terminal = null;
     this.fileUpload = null;
     this.themeToggle = null;
+    this.goalsDashboard = null;
   }
 
   init() {
@@ -35,6 +37,7 @@ class App {
     this.codeEditor = new CodeEditor();
     this.terminal = new Terminal();
     this.fileUpload = new FileUpload();
+    this.goalsDashboard = new GoalsDashboard();
 
     // Connect WebSocket (will gracefully fail if backend isn't running)
     this._connectWebSocket();
@@ -93,3 +96,4 @@ if (document.readyState === 'loading') {
 }
 
 export default app;
+

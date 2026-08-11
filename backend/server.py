@@ -2,7 +2,8 @@
 Daisy AI Backend — FastAPI Server
 
 Provides WebSocket streaming for AI chat, REST APIs for file operations,
-project management, terminal commands, and web search.
+project management, terminal commands, web search, autonomous goal runner,
+and Telegram bot integration.
 """
 
 import os
@@ -14,8 +15,9 @@ import asyncio
 import logging
 import subprocess
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List
 from logging.handlers import RotatingFileHandler
+from contextlib import asynccontextmanager
 
 # Ensure both backend package and backend dir are in sys.path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -57,10 +59,67 @@ logger = logging.getLogger("daisy_server")
 logger.info(f"🚀 Daisy AI Server starting up... Logs writing to: {LOG_FILE.resolve()}")
 
 # ============================================================
+# Goal Runner & Telegram Bot Imports
+# ============================================================
+
+try:
+    from backend.goal_runner import goal_runner, get_all_goals, get_active_goals, _get_goal
+    from backend.telegram_bot import telegram_bot
+except ImportError:
+    from goal_runner import goal_runner, get_all_goals, get_active_goals, _get_goal
+    from telegram_bot import telegram_bot
+
+# ============================================================
+# WebSocket connections for goal broadcasting
+# ============================================================
+
+goal_ws_clients: list[WebSocket] = []
+
+async def broadcast_goal_update(data: dict):
+    """Broadcast goal updates to all connected WebSocket clients."""
+    disconnected = []
+    for ws in goal_ws_clients:
+        try:
+            await ws.send_json(data)
+        except Exception:
+            disconnected.append(ws)
+    for ws in disconnected:
+        goal_ws_clients.remove(ws)
+
+# ============================================================
+# App Lifecycle (Startup/Shutdown)
+# ============================================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage startup and shutdown of Telegram bot and goal runner."""
+    logger.info("🚀 Starting Telegram bot and goal runner...")
+
+    # Wire up WebSocket broadcast to goal runner
+    goal_runner.set_ws_broadcast(broadcast_goal_update)
+
+    # Start Telegram bot in background
+    try:
+        await telegram_bot.start(goal_runner)
+        logger.info("✅ Telegram bot started successfully")
+    except Exception as e:
+        logger.error(f"⚠️ Telegram bot failed to start: {e}")
+        logger.info("Server will continue without Telegram bot.")
+
+    yield
+
+    # Shutdown
+    logger.info("🛑 Shutting down Telegram bot...")
+    try:
+        await telegram_bot.stop()
+    except Exception as e:
+        logger.error(f"Error stopping Telegram bot: {e}")
+
+# ============================================================
 # App Setup
 # ============================================================
 
-app = FastAPI(title="Daisy AI", version="1.0.0")
+app = FastAPI(title="Daisy AI", version="2.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -96,6 +155,10 @@ class SearchQuery(BaseModel):
 
 class SearchReadPage(BaseModel):
     url: str
+
+class GoalCreate(BaseModel):
+    description: str
+    source: str = "web"
 
 # ============================================================
 # Project Endpoints
@@ -293,6 +356,74 @@ async def read_webpage(data: SearchReadPage):
         "content": f"Placeholder: Page content from {data.url} would appear here. Connect a web scraping tool for real results.",
     }
 
+# ============================================================
+# Goals API Endpoints
+# ============================================================
+
+@app.get("/api/goals")
+async def list_goals():
+    """List all goals."""
+    return get_all_goals()
+
+
+@app.get("/api/goals/active")
+async def list_active_goals():
+    """List active goals only."""
+    return get_active_goals()
+
+
+@app.get("/api/goals/{goal_id}")
+async def get_goal_detail(goal_id: str):
+    """Get detailed info about a specific goal."""
+    # Accept both with and without prefix
+    if not goal_id.startswith("goal_"):
+        goal_id = f"goal_{goal_id}"
+    goal = _get_goal(goal_id)
+    if not goal:
+        raise HTTPException(404, "Goal not found")
+    return goal
+
+
+@app.post("/api/goals")
+async def create_goal_endpoint(data: GoalCreate):
+    """Create a new goal from the web UI."""
+    goal = await goal_runner.create_goal(data.description, source=data.source)
+    return goal
+
+
+@app.put("/api/goals/{goal_id}/pause")
+async def pause_goal_endpoint(goal_id: str):
+    """Pause a running goal."""
+    if not goal_id.startswith("goal_"):
+        goal_id = f"goal_{goal_id}"
+    success = await goal_runner.pause_goal(goal_id)
+    if not success:
+        raise HTTPException(400, "Cannot pause this goal")
+    return {"paused": True}
+
+
+@app.put("/api/goals/{goal_id}/resume")
+async def resume_goal_endpoint(goal_id: str):
+    """Resume a paused goal."""
+    if not goal_id.startswith("goal_"):
+        goal_id = f"goal_{goal_id}"
+    success = await goal_runner.resume_goal(goal_id)
+    if not success:
+        raise HTTPException(400, "Cannot resume this goal")
+    return {"resumed": True}
+
+
+@app.delete("/api/goals/{goal_id}")
+async def cancel_goal_endpoint(goal_id: str):
+    """Cancel a goal."""
+    if not goal_id.startswith("goal_"):
+        goal_id = f"goal_{goal_id}"
+    success = await goal_runner.cancel_goal(goal_id)
+    if not success:
+        raise HTTPException(404, "Goal not found")
+    return {"cancelled": True}
+
+
 
 # ============================================================
 # WebSocket — AI Chat Streaming
@@ -302,6 +433,9 @@ async def read_webpage(data: SearchReadPage):
 async def websocket_chat(ws: WebSocket):
     """WebSocket endpoint for streaming AI chat."""
     await ws.accept()
+
+    # Register for goal updates
+    goal_ws_clients.append(ws)
 
     try:
         while True:
@@ -348,8 +482,11 @@ async def websocket_chat(ws: WebSocket):
                 await ws.send_json({"type": "message_end", "chatId": chat_id})
 
     except WebSocketDisconnect:
-        pass
+        if ws in goal_ws_clients:
+            goal_ws_clients.remove(ws)
     except Exception as e:
+        if ws in goal_ws_clients:
+            goal_ws_clients.remove(ws)
         print(f"WebSocket error: {e}")
 
 
@@ -361,11 +498,13 @@ async def websocket_chat(ws: WebSocket):
 async def health():
     return {
         "status": "ok",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "environment": ENVIRONMENT,
         "database": DATABASE_URL,
         "backend_port": PORT,
         "has_nvidia_key": bool(os.getenv("NVIDIA_API_KEY")),
+        "has_telegram_token": bool(os.getenv("TELEGRAM_BOT_TOKEN")),
+        "active_goals": len(get_active_goals()),
         "log_file": str(LOG_FILE.resolve()),
     }
 
